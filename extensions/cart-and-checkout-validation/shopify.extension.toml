@@ -1,8 +1,10 @@
-api_version = "2025-07"
+api_version = "2026-01"
 
 [[extensions]]
 name = "t:name"
 handle = "cart-and-checkout-validation"
+
+uid = "48ced670-5e97-3340-3338-deb9d87076293b7eee35"
 type = "function"
 
 description = "t:description"

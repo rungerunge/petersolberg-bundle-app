@@ -3,23 +3,30 @@ import { cartValidationsGenerateRun } from './cart_validations_generate_run';
 import { CartValidationsGenerateRunResult } from "../generated/api";
 
 describe('cart checkout validation function', () => {
-  it('returns an error when quantity exceeds one', () => {
+  it('returns an error when cases and singles exceed 500 bottles', () => {
     const result = cartValidationsGenerateRun({
       cart: {
         lines: [
           {
-            quantity: 3
+            quantity: 42,
+            merchandise: {
+              __typename: "ProductVariant",
+              id: "gid://shopify/ProductVariant/12",
+              sku: "WINE-12X",
+              title: "Case",
+              product: { title: "Wine" }
+            }
           }
         ]
       }
-    });
+    } as any);
     const expected: CartValidationsGenerateRunResult = {
       operations: [
         {
           validationAdd: {
             errors: [
               {
-                message: "Not possible to order more than one of each",
+                message: "You're trying to buy 504 bottles (including cases) for 'Wine', but only 500 are in stock. Reduce singles or cases to proceed.",
                 target: "$.cart"
               }
             ]

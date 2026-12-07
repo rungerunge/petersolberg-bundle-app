@@ -1,3 +1,5 @@
+# api_version: 2026-01
+
 schema {
   query: Input
   mutation: MutationRoot
@@ -47,8 +49,7 @@ are displayed to customers.
 """
 type BuyerIdentity {
   """
-  The customer that's interacting with the cart. A customer is a buyer who has an
-  [account](https://help.shopify.com/manual/customers/customer-accounts) with the store.
+  The [customer](https://help.shopify.com/manual/customers/manage-customers) that's interacting with the cart.
   """
   customer: Customer
 
@@ -60,8 +61,6 @@ type BuyerIdentity {
   """
   Whether the customer is authenticated through their
   [customer account](https://help.shopify.com/manual/customers/customer-accounts).
-  If the customer is authenticated, then the `customer` field returns the customer's information.
-  If the customer isn't authenticated, then the `customer` field returns `null`.
   """
   isAuthenticated: Boolean!
 
@@ -209,7 +208,7 @@ the subtotal before taxes and duties, the tax amount, and duty charges.
 """
 type CartCost {
   """
-  The amount for the customer to pay at checkout, excluding taxes and discounts.
+  The amount, before taxes and cart-level discounts, for the customer to pay.
   """
   subtotalAmount: MoneyV2!
 
@@ -345,7 +344,7 @@ type CartLine {
   gift wrapping requests, or custom product details. Attributes are stored as key-value pairs.
 
   Cart line attributes are equivalent to the
-  [`line_item`](https://shopify.dev/docs/apps/build/purchase-options/subscriptions/selling-plans)
+  [`line_item`](https://shopify.dev/docs/api/liquid/objects/line_item)
   object in Liquid.
   """
   attribute(
@@ -373,6 +372,12 @@ type CartLine {
   merchandise: Merchandise!
 
   """
+  The [nested relationship](https://shopify.dev/docs/apps/build/product-merchandising/nested-cart-lines)
+  between this line and its parent line, if any.
+  """
+  parentRelationship: CartLineParentRelationship
+
+  """
   The quantity of the item that the customer intends to purchase.
   """
   quantity: Int!
@@ -397,7 +402,7 @@ type CartLineCost {
   amountPerQuantity: MoneyV2!
 
   """
-  The cost of a single unit before any discounts are applied. This field is used to calculate and display
+  The `compareAt` price of a single unit before any discounts are applied. This field is used to calculate and display
   savings for customers. For example, if a product's `compareAtAmountPerQuantity` is $25 and its current price
   is $20, then the customer sees a $5 discount. This value can change based on the buyer's identity and is
   `null` when the value is hidden from buyers.
@@ -412,9 +417,20 @@ type CartLineCost {
   subtotalAmount: MoneyV2!
 
   """
-  The total cost of items in a cart.
+  The total cost of items in a cart, after any line-level discounts included in the function's input.
+  Order-level discounts aren't subtracted.
   """
   totalAmount: MoneyV2!
+}
+
+"""
+Represents the relationship between a cart line and its parent line.
+"""
+type CartLineParentRelationship {
+  """
+  The parent line in the relationship.
+  """
+  parent: CartLine!
 }
 
 """
@@ -596,6 +612,16 @@ type CompanyLocation implements HasMetafields {
   The name of the company location.
   """
   name: String!
+
+  """
+  The number of orders placed at this company location.
+  """
+  ordersCount: Int!
+
+  """
+  The total amount spent at this company location.
+  """
+  totalSpent: MoneyV2!
 
   """
   The date and time ([ISO 8601 format](http://en.wikipedia.org/wiki/ISO_8601))
@@ -1878,7 +1904,7 @@ enum CurrencyCode {
   """
   Netherlands Antillean Guilder.
   """
-  ANG
+  ANG @deprecated(reason: "Use `XCG` instead.")
 
   """
   Angolan Kwanza (AOA).
@@ -2636,6 +2662,11 @@ enum CurrencyCode {
   XCD
 
   """
+  Caribbean Guilder (XCG).
+  """
+  XCG
+
+  """
   West African CFA franc (XOF).
   """
   XOF
@@ -2704,8 +2735,7 @@ type CustomProduct {
 }
 
 """
-Represents a [customer](https://help.shopify.com/manual/customers/manage-customers)
-who has an [account](https://help.shopify.com/manual/customers/customer-accounts) with the store.
+Represents a [customer](https://help.shopify.com/manual/customers/manage-customers).
 `Customer` returns data including the customer's contact information and order history.
 """
 type Customer implements HasMetafields {
@@ -2745,8 +2775,7 @@ type Customer implements HasMetafields {
   ): Boolean!
 
   """
-  Whether the customer is associated with the specified tags. The customer must have all of the tags in the list
-  to return `true`.
+  Whether the customer is associated with the specified tags.
   """
   hasTags(
     """
@@ -2834,7 +2863,7 @@ type DeliverableCartLine {
   gift wrapping requests, or custom product details. Attributes are stored as key-value pairs.
 
   Cart line attributes are equivalent to the
-  [`line_item`](https://shopify.dev/docs/apps/build/purchase-options/subscriptions/selling-plans)
+  [`line_item`](https://shopify.dev/docs/api/liquid/objects/line_item)
   object in Liquid.
   """
   attribute(
@@ -2845,7 +2874,7 @@ type DeliverableCartLine {
   ): Attribute
 
   """
-  The ID of the cart line.
+  The ID of the deliverable line.
   """
   id: ID!
 
@@ -2947,7 +2976,7 @@ input FunctionRunResult {
 }
 
 """
-A function-scoped handle to a refer a resource.
+A function-scoped handle to refer to a resource.
 The Handle type appears in a JSON response as a String, but it is not intended to be human-readable.
 Example value: `"10079785100"`
 """
@@ -3106,9 +3135,9 @@ type HttpResponse {
   headers: [HttpResponseHeader!]! @deprecated(reason: "Use `header` instead.")
 
   """
-  The HTTP response body parsed as JSON. 
-  If the body is valid JSON, it will be parsed and returned as a JSON object. 
-  If parsing fails, then raw body is returned as a string. 
+  The HTTP response body parsed as JSON.
+  If the body is valid JSON, it will be parsed and returned as a JSON object.
+  If parsing fails, then raw body is returned as a string.
   Use this field when you expect the response to be JSON, or when you're dealing
   with mixed response types, meaning both JSON and non-JSON.
   Using this field reduces function instruction consumption and ensures that the data is formatted in logs.
@@ -3285,7 +3314,7 @@ enum LanguageCode {
   BM
 
   """
-  Bangla.
+  Bengali.
   """
   BN
 
@@ -3810,7 +3839,7 @@ enum LanguageCode {
   SQ
 
   """
-  Serbian.
+  Serbian (Latin).
   """
   SR
 
@@ -3970,7 +3999,7 @@ type LocalTime {
   """
   dateTimeBefore(
     """
-    The date and time to compare against, assumed to be in the timezone of the parent timezone.
+    The date and time to compare against, assumed to be in the timezone of the parent object.
     """
     dateTime: DateTimeWithoutTimezone!
   ): Boolean!
@@ -3980,12 +4009,12 @@ type LocalTime {
   """
   dateTimeBetween(
     """
-    The upper bound time to compare against, assumed to be in the timezone of the parent timezone.
+    The upper bound time to compare against, assumed to be in the timezone of the parent object.
     """
     endDateTime: DateTimeWithoutTimezone!
 
     """
-    The lower bound time to compare against, assumed to be in the timezone of the parent timezone.
+    The lower bound time to compare against, assumed to be in the timezone of the parent object.
     """
     startDateTime: DateTimeWithoutTimezone!
   ): Boolean!
@@ -3995,7 +4024,7 @@ type LocalTime {
   """
   timeAfter(
     """
-    The time to compare against, assumed to be in the timezone of the parent timezone.
+    The time to compare against, assumed to be in the timezone of the parent object.
     """
     time: TimeWithoutTimezone!
   ): Boolean!
@@ -4005,7 +4034,7 @@ type LocalTime {
   """
   timeBefore(
     """
-    The time to compare against, assumed to be in the timezone of the parent timezone.
+    The time to compare against, assumed to be in the timezone of the parent object.
     """
     time: TimeWithoutTimezone!
   ): Boolean!
@@ -4015,12 +4044,12 @@ type LocalTime {
   """
   timeBetween(
     """
-    The upper bound time to compare against, assumed to be in the timezone of the parent timezone.
+    The upper bound time to compare against, assumed to be in the timezone of the parent object.
     """
     endTime: TimeWithoutTimezone!
 
     """
-    The lower bound time to compare against, assumed to be in the timezone of the parent timezone.
+    The lower bound time to compare against, assumed to be in the timezone of the parent object.
     """
     startTime: TimeWithoutTimezone!
   ): Boolean!
@@ -4047,7 +4076,8 @@ type Localization {
   language: Language!
 
   """
-  The market of the active localized experience.
+  The market that applies to the buyer's country. In cases where multiple
+  markets match, this returns the most-specific country region market.
   """
   market: Market! @deprecated(reason: "This `market` field will be removed in a future version of the API.")
 }
@@ -4428,7 +4458,8 @@ type MailingAddress {
   longitude: Float
 
   """
-  The market of the address.
+  The market that applies to the address's country. In cases where multiple
+  markets match, this returns the most-specific country region market.
   """
   market: Market @deprecated(reason: "This `market` field will be removed in a future version of the API.")
 
@@ -4568,7 +4599,9 @@ type Metafield {
 }
 
 """
-A precise monetary value and its associated currency. For example, 12.99 USD.
+A precise monetary value and its associated currency. Combines a decimal amount
+with a three-letter currency code to express prices, costs, and other financial
+values throughout the API. For example, 12.99 USD.
 """
 type MoneyV2 {
   """
@@ -4579,7 +4612,7 @@ type MoneyV2 {
 
   """
   The three-letter currency code that represents a world currency used in a store. Currency codes
-  include standard [standard ISO 4217 codes](https://en.wikipedia.org/wiki/ISO_4217), legacy codes,
+  include [standard ISO 4217 codes](https://en.wikipedia.org/wiki/ISO_4217), legacy codes,
   and non-standard codes. For example, USD.
   """
   currencyCode: CurrencyCode!
@@ -4679,8 +4712,7 @@ type Product implements HasMetafields {
   ): Boolean!
 
   """
-  Whether the product is associated with the specified tags. The product must have all of the tags in the list
-  to return `true`.
+  Whether the product is associated with the specified tags.
   """
   hasTags(
     """

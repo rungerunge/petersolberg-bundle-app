@@ -33,5 +33,9 @@ url = "https://bundle-app-production.up.railway.app"
 subpath = "bbg"
 prefix = "apps"
 
+[network_access]
+# The theme extension (assets/bbg.js) only calls the app proxy (/apps/bbg) and /cart on the shop's own domain.
+allowed_sources = [ ]
+
 [pos]
 embedded = false
